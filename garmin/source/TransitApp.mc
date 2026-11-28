@@ -262,7 +262,7 @@ class TransitView extends WatchUi.View {
                 }
             }
         }
-        var left=details!=null?"Tillbaka":(page==2?"Start":"Hållplats");
+        var left=page==2?"Start":"Hållplats";
         var right=page==2?"Hem/Jobb":"Åk hem";
         showText(dc,w*0.29,h*0.83,Graphics.FONT_TINY,left,w*0.44,Graphics.COLOR_WHITE);
         showText(dc,w*0.72,h*0.83,Graphics.FONT_TINY,right,w*0.45,Graphics.COLOR_WHITE);
@@ -275,7 +275,7 @@ class TransitView extends WatchUi.View {
     function drawDetails(dc,w,h){
         var n=routeNav;var t=nowSeconds();
         var top=(h*0.30).toNumber();var bottom=(h*0.74).toNumber();
-        var rulerX=(w*0.205).toNumber();
+        var rulerX=(w*0.24).toNumber();
         var textX=(w*0.35).toNumber();var textWidth=(w*0.55).toNumber();
         var cBlue=0x60B6FF;var cGreen=0x82E9AA;var cYellow=0xFFD257;var cGray=0x9DA9B5;
         showText(dc,w/2,h*0.065,Graphics.FONT_MEDIUM,"Din resa",w*0.64,Graphics.COLOR_WHITE);
@@ -283,7 +283,7 @@ class TransitView extends WatchUi.View {
         var f=n.fraction(t);
         var label=n.phase(t);
         if(t>=n.start && t<n.end && n.activeIndex(t)>=0){
-            label=minutesUntil(n.end)+" min kvar";
+            label="Plan · "+minutesUntil(n.end)+" min kvar";
         }
         showText(dc,w/2,h*0.237,Graphics.FONT_XTINY,label,w*0.73,cGray);
         // Full journey ruler: fixed extent, proportional to elapsed time, independent of scroll.
@@ -321,7 +321,7 @@ class TransitView extends WatchUi.View {
         if(f!=null){
             var currentY=(top+(bottom-top)*f).toNumber();
             dc.setColor(cYellow,Graphics.COLOR_TRANSPARENT);dc.fillCircle(rulerX,currentY,6);
-            showText(dc,rulerX-1,currentY-18,Graphics.FONT_XTINY,"NU",w*0.16,cYellow);
+            showText(dc,rulerX-w*0.075,currentY-10,Graphics.FONT_XTINY,"NU",w*0.12,cYellow);
         }
         showText(dc,rulerX,top-26,Graphics.FONT_XTINY,clockText(n.start),w*0.19,cGray);
         showText(dc,rulerX,bottom+5,Graphics.FONT_XTINY,clockText(n.end),w*0.19,cGreen);
@@ -383,8 +383,8 @@ class TransitView extends WatchUi.View {
             else{switchPage(page==2?0:2);}
             WatchUi.requestUpdate();return true;
         }
-        if(page==2){var i=offset+(y>=h*0.51?1:0);openRoute(i);}
-        else{scroll(1);}
+        if(page==2 && y>=h*0.28 && y<h*0.74){var i=offset+(y>=h*0.51?1:0);openRoute(i);}
+        else if(page!=2){scroll(1);}
         return true;
     }
 }
