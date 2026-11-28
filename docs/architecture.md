@@ -1,3 +1,5 @@
+> **V2.2, beslut 2026-11-28:** Åk hem integreras i den befintliga direktanslutningen, utan egen server. GPS används endast i Åk hem, med manuellt startval som alternativ. Hemdestinationen sparas privat i Application.Properties. Se [Åk hem](v2.2-ak-hem.md). Detta tillägg ersätter äldre förbud mot positionering för just Åk hem.
+
 # Arkitektur: direktanslutning
 
 Beslut 2026-11-28: klockan ansluter direkt till Västtrafik med egna privata API-inställningar. Ingen egen server eller hostingtjänst krävs. Se [beslut, moduler och begränsningar](direct-mode.md).

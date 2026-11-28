@@ -53,3 +53,7 @@ SDK 9.3.0 finns i D:\dev-cache\garmin\sdk. Java finns i Android Studios installa
 På denna dator är inställningsfilen förberedd med simulatorns lokala Properties-API. Se [direktanslutning](direct-mode.md). För nyinstallation på annan dator måste en ny privat inställningsfil förberedas; kopiera aldrig nycklar till källkod eller chatten.
 
 Installera aldrig syntax-check.prg, testbyggen eller provisioning.prg på klockan. Fysisk installation, anslutningsbortfall och livejämförelse på klockan återstår innan appen kan kallas driftklar.
+
+## Version 2.2: Åk hem
+
+Behåll samma appnamn och privata API-inställningar vid uppdatering. Se [Åk hem – steg för steg](v2.2-ak-hem.md) för Start-menyn, privata hemkoordinater och verifieringsstatus. Den nya versionen har inte överförts till den fysiska klockan i detta arbete.

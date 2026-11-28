@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## 2.2.0 – Åk hem utan server – 2026-11-28
+
+- Integrerar resevy och tidslinje från v2.2-ak-hem (191bdc7) i den befintliga direktanslutna appen. Befintligt app-ID, Glance, avgångsfilter och privata API-inställningar behålls.
+- Direkt resesökning via APR v4, GPS med timeout, manuellt hållplatsval och hållplatssökning. Privata hemkoordinater kan anges i klockans Start-meny.
+- Tidslinje, gång/byten/väntan, följläge och återgång till resealternativen. Inga positioner eller resplaner sparas i beständig trafikcache.
+- SDK-fel, textöverlappning, försenade callbacks och omöjliga realtidsanslutningar åtgärdade. Stora svar ger tydligt fel eller markerad begränsad lista.
+- Verifieringsresultat och kvarstående fysisk acceptans dokumenteras i docs/v2.2-ak-hem.md.
+
 ## 2.1.0 – implementation under verifiering – 2026-11-28
 
 - Implementerad privat Node-backend för Planera Resa v4 med schema, generiska filter, OAuth, cache, tidsgränser och rate limit.

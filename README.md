@@ -2,12 +2,14 @@
 
 **Mål: skarp privat Connect IQ-app med realtidsavgångar, inte en demonstration.** Appen ansluter direkt till Västtrafik. Ingen egen server eller hostingtjänst behövs. Fysisk klockinstallation återstår. Börja med [installationsguiden](docs/installation.md).
 
+**Version 2.2:** [Åk hem med resväg, byten och tidslinje](docs/v2.2-ak-hem.md), fortfarande utan server. Nytt klocktest återstår.
+
 ## Funktion
 - **Hem är alltid startläge.** En gemensam tidsordnad och rullbar avgångslista från Wennerbergsgatan, buss 753 mot Heden, samt Toltorpsskolan, buss 25 mot Hisingen.
 - **Jobb:** Kretsloppsparken med linje 78 mot Gamlestads Torg och 173 mot Heden i avsedd färdriktning. Lägg till andra avgångar först när färdriktningen är verifierad.
 - **Snabbvy: alternativ A**, med två närmaste avgångar sida vid sida, stora linjenummer/minuter och Hem som standard. Ett tryck på kortet öppnar fullvyn.
 - **Fullskärmsvy:** hög kontrast, stora linje-/minutsiffror. Knappen **Hållplats** växlar Hem/Jobb med ett tryck.
-- Hämtar riktiga avgångstider direkt från Västtrafik via Garmin Connect, ingen GPS behövs.
+- Hämtar riktiga avgångstider direkt från Västtrafik via Garmin Connect, avgångsvyerna behöver ingen GPS. Åk hem kan använda GPS eller en vald starthållplats.
 
 ## Skalbar konfiguration
 Alla profiler, hållplatser, linjer och riktningsregler ligger i **config/profiles.json**. Varje profil innehåller valfritt antal stationsobjekt; varje station innehåller valfritt antal criteria. Ett tillägg ska normalt endast kräva konfigurationsändring, validering och test, **inte nya Monkey C-vyer**.

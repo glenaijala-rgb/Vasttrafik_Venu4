@@ -42,6 +42,9 @@ class DirectRequest {
             }
             for(var idx4=0;idx4<(directions).size();idx4+=1) { var dir=(directions)[idx4]; tasks.add({"station"=>station,"direction"=>dir}); }
         }
+        authenticate();
+    }
+    function authenticate() {
         if(Time.now().value()<DirectAuth.blockedUntil) { fail(429); return; }
         var credentials=readCredentials(); var client=credentials[0]; var secret=credentials[1];
         if(!(client instanceof Lang.String) || !(secret instanceof Lang.String) || client.length()<2 || secret.length()<2) { fail(401); return; }
@@ -92,6 +95,9 @@ class DirectRequest {
         }
         if(code==401 && !retried) { retried=true; resumeStage=stage; DirectAuth.token=null; token(); return; }
         if(code!=200 || !(data instanceof Lang.Dictionary)) { fail(code==401 || code==403 ? 401 : 502); return; }
+        handleData(data);
+    }
+    function handleData(data) {
         try {
             if(stage.equals("departures")) {
                 if(data["results"]==null && data.hasKey("results")) { page=[]; }

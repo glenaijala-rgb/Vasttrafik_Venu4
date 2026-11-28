@@ -14,3 +14,6 @@ const fixtures=samples.map(s=>{
   return {raw,stationKey:s.stationKey,expected:{line:expected.line,destination:expected.destination,departureEpoch:expected.departureEpoch,delayMinutes:expected.delayMinutes},matches:station.criteria.map(r=>matches(raw,r,null)),onward:onwardStops(s.details,d),details:{serviceJourneys:s.details.serviceJourneys.map(j=>({gid:j.gid,callsOnServiceJourney:j.callsOnServiceJourney.map(c=>({...c,stopPoint:stop(c.stopPoint)}))}))}};
 });
 fs.writeFileSync(new URL('garmin/tests/LiveFixtures.mc',root),`// Generated real traffic snapshots for TEST TARGET ONLY.\n(:test)\nmodule LiveFixtures { const DATA=${mc(fixtures)}; }\n`);
+
+const journeys=JSON.parse(fs.readFileSync(new URL('tests/fixtures/live-journeys-public-stops.json',root)));
+fs.writeFileSync(new URL('garmin/tests/JourneyFixtures.mc',root),`// Generated public stop journeys for TEST TARGET ONLY. No private destination or coordinates.\n(:test)\nmodule JourneyFixtures { function rows(){return ${mc(journeys)};} }\n`);

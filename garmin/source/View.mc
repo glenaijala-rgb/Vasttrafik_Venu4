@@ -63,9 +63,10 @@ class DeparturesView extends WatchUi.View {
         dc.setColor(0xcbd5e1, Graphics.COLOR_BLACK);
         dc.drawText(width/2, height-105, Graphics.FONT_XTINY, fit(dc, status, Graphics.FONT_XTINY, width-90), Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(0x17354d, Graphics.COLOR_BLACK);
-        dc.fillRoundedRectangle(width/2-90, height-75, 180, 46, 14);
+        dc.fillRoundedRectangle(width/2-145, height-75, 290, 46, 14);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width/2, height-72, Graphics.FONT_SMALL, "Hållplats", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.34, height-69, Graphics.FONT_TINY, "Hållplats", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.69, height-69, Graphics.FONT_TINY, "Åk hem", Graphics.TEXT_JUSTIFY_CENTER);
     }
 }
 
@@ -84,7 +85,9 @@ class DeparturesDelegate extends WatchUi.BehaviorDelegate {
     function onTap(event) {
         var point = event.getCoordinates();
         if (point[1] >= view.height-75 && point[1] <= view.height-29 &&
-            point[0] >= view.width/2-90 && point[0] <= view.width/2+90) { switchProfile(); return true; }
+            point[0] >= view.width/2-145 && point[0] <= view.width/2+145) {
+            if(point[0]>view.width/2){ var journey=new TransitView(); WatchUi.pushView(journey,new TransitDelegate(journey),WatchUi.SLIDE_UP); }
+            else { switchProfile(); } return true; }
         if (point[1] < 70) { model.refresh(); return true; }
         return false;
     }

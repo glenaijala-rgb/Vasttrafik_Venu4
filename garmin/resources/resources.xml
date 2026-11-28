@@ -4,9 +4,13 @@
   <properties>
     <property id="VasttrafikClientId" type="string"></property>
     <property id="VasttrafikClientSecret" type="string"></property>
+  <property id="HomeLatitude" type="string"></property>
+    <property id="HomeLongitude" type="string"></property>
   </properties>
   <settings>
     <setting propertyKey="@Properties.VasttrafikClientId" title="Västtrafik klientidentifierare"><settingConfig type="alphaNumeric"/></setting>
     <setting propertyKey="@Properties.VasttrafikClientSecret" title="Västtrafik hemlighet"><settingConfig type="alphaNumeric"/></setting>
+  <setting propertyKey="@Properties.HomeLatitude" title="Hem latitud (decimalpunkt)"><settingConfig type="alphaNumeric"/></setting>
+    <setting propertyKey="@Properties.HomeLongitude" title="Hem longitud (decimalpunkt)"><settingConfig type="alphaNumeric"/></setting>
   </settings>
 </resources>
