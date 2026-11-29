@@ -5,8 +5,8 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 
 class DeparturesView extends WatchUi.View {
-    var model; var offset = 0; var visible = 2; var width = 0; var height = 0; var ticker;
-    function initialize(m) { View.initialize(); model = m; ticker = new Timer.Timer(); }
+    var buttonFont; var model; var offset = 0; var visible = 2; var width = 0; var height = 0; var ticker;
+    function initialize(m) { View.initialize(); buttonFont=Graphics.getVectorFont({:font=>Graphics.FONT_TINY,:scale=>0.72}); if(buttonFont==null){buttonFont=Graphics.FONT_XTINY;} model = m; ticker = new Timer.Timer(); }
     function onShow() { model.refresh(); ticker.start(method(:tick), 15000, true); }
     function onHide() { ticker.stop(); }
     function tick() as Void { model.checkTimeout(); WatchUi.requestUpdate(); }
@@ -65,8 +65,8 @@ class DeparturesView extends WatchUi.View {
         dc.setColor(0x17354d, Graphics.COLOR_BLACK);
         dc.fillRoundedRectangle(width/2-145, height-75, 290, 46, 14);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width*0.34, height-69, Graphics.FONT_TINY, "Hållplats", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(width*0.69, height-69, Graphics.FONT_TINY, "Åk hem", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.34, height-69, buttonFont, "Hållplats", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.69, height-69, buttonFont, "Åk hem", Graphics.TEXT_JUSTIFY_CENTER);
     }
 }
 
@@ -81,12 +81,20 @@ class DeparturesDelegate extends WatchUi.BehaviorDelegate {
     function onNextPage() { view.scroll(1); return true; }
     function onPreviousPage() { view.scroll(-1); return true; }
     function onMenu() { model.refresh(); return true; }
-    function onSelect() { switchProfile(); return true; }
+    // Let touch selection reach onTap; only physical Enter switches profile.
+    function onSelect() { return false; }
+    function onKey(event) {
+        if(event.getKey()==WatchUi.KEY_ENTER){switchProfile();return true;}
+        return false;
+    }
+    function openJourney() {
+        var journey=new TransitView(); WatchUi.pushView(journey,new TransitDelegate(journey),WatchUi.SLIDE_UP);
+    }
     function onTap(event) {
         var point = event.getCoordinates();
         if (point[1] >= view.height-75 && point[1] <= view.height-29 &&
             point[0] >= view.width/2-145 && point[0] <= view.width/2+145) {
-            if(point[0]>view.width/2){ var journey=new TransitView(); WatchUi.pushView(journey,new TransitDelegate(journey),WatchUi.SLIDE_UP); }
+            if(point[0]>view.width/2){ openJourney(); }
             else { switchProfile(); } return true; }
         if (point[1] < 70) { model.refresh(); return true; }
         return false;

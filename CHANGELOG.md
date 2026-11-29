@@ -1,5 +1,11 @@
 # Ändringslogg
 
+## 2.2.1 – rättad touchhantering – 2026-11-29
+
+- Åk hem och resevyn tar nu emot tryckets koordinater. BehaviorDelegate.onSelect returnerar false så att Garmin anropar onTap; fysisk Enter hanteras separat i onKey. Tidigare tog profilbyte respektive uppdatering hand om alla tryck.
+- Anpassad knappfont så att Hållplats och Åk hem ryms på den runda skärmen.
+- Regressionstest för Garmins ordning behavior → input, båda knappområdena och fysisk Enter. Verkliga simulatortryck öppnade Åk hem och dess Start-meny.
+
 ## 2.2.0 – Åk hem utan server – 2026-11-28
 
 - Integrerar resevy och tidslinje från v2.2-ak-hem (191bdc7) i den befintliga direktanslutna appen. Befintligt app-ID, Glance, avgångsfilter och privata API-inställningar behålls.

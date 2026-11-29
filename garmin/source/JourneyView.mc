@@ -356,7 +356,9 @@ class TransitDelegate extends WatchUi.BehaviorDelegate {
         if(evt.getDirection()==WatchUi.SWIPE_DOWN){view.scroll(-1);return true;}
         return false;
     }
-    function onSelect(){view.forceRefresh();return true;}
+    // Behavior selection also represents touch: defer to coordinate-aware onTap.
+    function onSelect(){return false;}
+    function onKey(event){if(event.getKey()==WatchUi.KEY_ENTER){view.forceRefresh();return true;}return false;}
     function onBack(){if(view.routeNav!=null){view.closeRoute();return true;}if(view.page==2){view.switchPage(0);return true;}return false;}
 }
 class OriginDelegate extends WatchUi.Menu2InputDelegate {
