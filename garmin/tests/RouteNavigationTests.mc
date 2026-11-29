@@ -74,3 +74,19 @@ function routeMidnight(logger){
     Test.assertEqual(n.activeIndex(86500),-1);
     return true;
 }
+
+(:test)
+function routeTransferAndTotalDuration(logger){
+    var r={"departureEpoch"=>100,"arrivalEpoch"=>700,"steps"=>[
+        {"kind"=>"ride","departureEpoch"=>100,"arrivalEpoch"=>250},
+        {"kind"=>"walk","departureEpoch"=>250,"arrivalEpoch"=>300,"from"=>"Centralen","to"=>"Centralen","fromArea"=>"9021000000000001","toArea"=>"9021000000000001","meters"=>80},
+        {"kind"=>"ride","departureEpoch"=>400,"arrivalEpoch"=>700}
+    ]};
+    var n=new RouteNavigation(r);Test.assert(n.sameStopTransfer(1));Test.assert(n.steps[1]["arrivalEpoch"]==300);Test.assert(n.steps[2]["kind"].equals("wait"));
+    Test.assert(JourneyRules.totalMinutes(r).equals("10"));
+    r["steps"][1]["toArea"]="9021000000000002";n=new RouteNavigation(r);Test.assert(!n.sameStopTransfer(1));
+    r["steps"][1]["fromArea"]=null;r["steps"][1]["toArea"]=null;n=new RouteNavigation(r);Test.assert(n.sameStopTransfer(1));
+    r["steps"][1]["to"]="Annan hållplats";n=new RouteNavigation(r);Test.assert(!n.sameStopTransfer(1));
+    n=new RouteNavigation(routeFixture());Test.assert(!n.sameStopTransfer(0));Test.assert(!n.sameStopTransfer(n.steps.size()-1));
+    return true;
+}

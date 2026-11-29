@@ -34,6 +34,15 @@ module JourneyRules {
         if(x["name"]!=null){return x["name"];}
         s=dict(x["address"]);return s["name"]==null?"":s["name"];
     }
+    function stopArea(x) {
+        x=dict(x);var stop=dict(x["realtimeStopPoint"]);if(stop.size()==0){stop=dict(x["stopPoint"]);}
+        var area=dict(stop["stopArea"])["gid"];if(area==null){area=dict(x["stopArea"])["gid"];}
+        return area;
+    }
+    function totalMinutes(route) {
+        var a=route["departureEpoch"];var b=route["arrivalEpoch"];
+        return a==null || b==null || b<a?"?":Toybox.Math.ceil((b-a)/60.0).toNumber().toString();
+    }
     function step(x, walk, index) {
         if(!(x instanceof Lang.Dictionary) || cancelled(x)){return null;}
         var o=dict(x["origin"]); var d=dict(x["destination"]);
@@ -44,7 +53,7 @@ module JourneyRules {
         if(a==null||b==null||b<a||line==null){return null;}
         var meters=x["distanceInMeters"];if(meters==null){meters=x["estimatedDistanceInMeters"];}
         if(!(meters instanceof Lang.Number) || meters<0){meters=null;}
-        return {"kind"=>walk?"walk":"ride","line"=>line,"from"=>name(o),"to"=>name(d),"departureEpoch"=>a,"arrivalEpoch"=>b,"meters"=>walk?meters:null,"index"=>x["journeyLegIndex"]==null?index:x["journeyLegIndex"]};
+        return {"kind"=>walk?"walk":"ride","line"=>line,"from"=>name(o),"to"=>name(d),"fromArea"=>stopArea(o),"toArea"=>stopArea(d),"departureEpoch"=>a,"arrivalEpoch"=>b,"meters"=>walk?meters:null,"index"=>x["journeyLegIndex"]==null?index:x["journeyLegIndex"]};
     }
     function normalize(j) {
         if(!(j instanceof Lang.Dictionary)||cancelled(j)||j["isDeparted"]==true){return null;}

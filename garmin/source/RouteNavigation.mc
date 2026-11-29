@@ -22,6 +22,17 @@ class RouteNavigation {
             steps.add({"kind"=>"wait","line"=>"","from"=>"","to"=>"","departureEpoch"=>previous,"arrivalEpoch"=>end,"meters"=>null});
         }
     }
+    function sameStopTransfer(index){
+        var leg=steps[index];if(!leg["kind"].equals("walk")){return false;}
+        // Only intermediate links; never hide access or final walks.
+        var before=index-1;while(before>=0 && steps[before]["kind"].equals("wait")){before--;}
+        var after=index+1;while(after<steps.size() && steps[after]["kind"].equals("wait")){after++;}
+        if(before<0 || after>=steps.size() || !steps[before]["kind"].equals("ride") || !steps[after]["kind"].equals("ride")){return false;}
+        var a=leg["fromArea"];var b=leg["toArea"];
+        if(a!=null && b!=null){return a.equals(b);}
+        a=leg["from"];b=leg["to"];
+        return a!=null && b!=null && a.length()>0 && a.equals(b);
+    }
     function clamp(value){
         var last=steps.size()-visible;
         if(last<0){last=0;}

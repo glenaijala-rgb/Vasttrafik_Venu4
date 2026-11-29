@@ -1,5 +1,11 @@
 # Ändringslogg
 
+## 2.2.4 – enklare resöversikt – 2026-11-29
+
+- Reseförslag visar total restid inklusive gång och väntan i stället för gångavstånd.
+- Väntesteg visar bara väntetid. Gångsteg visar avstånd och mål; linjesteg behåller avgångstid och hållplatser.
+- Gånglänkar mellan två linjer på samma hållplats visas som Byte / Samma hållplats utan meter. Identifiering använder hållplatsområdets GID, annars exakt fullständigt namn. Tidslinjen och dess tider bevaras.
+
 ## 2.2.3 – reseplanerare och tydligare avgångstider – 2026-11-29
 
 - Åk hem heter nu Reseplanerare. Ändra har separata Till/Från-val med tre verifierade destinationshållplatser. Privat hemadress är standard vid varje öppning; andra val skriver inte över den.

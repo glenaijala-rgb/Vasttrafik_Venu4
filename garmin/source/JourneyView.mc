@@ -240,7 +240,7 @@ class TransitView extends WatchUi.View {
                 var sub="På: "+shortPlace(r["boardStop"]);
                 showText(dc,w/2,y+dc.getFontHeight(routeFont),detailFont,sub,w*0.80,Graphics.COLOR_LT_GRAY);
                 showText(dc,w/2,y+dc.getFontHeight(routeFont)+dc.getFontHeight(detailFont),detailFont,
-                    clockText(r["arrivalEpoch"])+" · "+r["changes"].toString()+" byte · "+(r["walkMeters"]==null?"? m":r["walkMeters"].toString()+" m"),w*0.80,Graphics.COLOR_LT_GRAY);
+                    clockText(r["arrivalEpoch"])+" · "+r["changes"].toString()+" byte · "+JourneyRules.totalMinutes(r)+" min",w*0.80,Graphics.COLOR_LT_GRAY);
             }
         }
         showText(dc,w*0.31,h*0.82,routeFont,"Ändra",w*0.38,Graphics.COLOR_WHITE);
@@ -309,16 +309,23 @@ class TransitView extends WatchUi.View {
             var kind=leg["kind"];var current=idx==activeIndex;
             var color=current?cYellow:kind.equals("ride")?cBlue:kind.equals("wait")?cYellow:Graphics.COLOR_WHITE;
             if(leg["arrivalEpoch"]!=null && leg["arrivalEpoch"]<=t){color=cGray;}
-            var main=kind.equals("walk")?"Gå":kind.equals("wait")?"Vänta":"Linje "+leg["line"];
-            if(kind.equals("walk")&&leg["meters"]!=null){main+=" "+leg["meters"].toString()+" m";}
+            var transfer=n.sameStopTransfer(idx);
+            var main=transfer?"Byte":kind.equals("walk")?"Gå":kind.equals("wait")?"Vänta":"Linje "+leg["line"];
+            if(kind.equals("walk")&&!transfer&&leg["meters"]!=null){main+=" "+leg["meters"].toString()+" m";}
             if(kind.equals("wait")&&leg["departureEpoch"]!=null&&leg["arrivalEpoch"]!=null){main+=" "+Math.ceil((leg["arrivalEpoch"]-leg["departureEpoch"])/60.0).toNumber().toString()+" min";}
             leftText(dc,textX,y,routeFont,main,textWidth,color);
-            var times=clockText(leg["departureEpoch"])+"–"+clockText(leg["arrivalEpoch"]);
             var lineY=y+dc.getFontHeight(routeFont);
-            leftText(dc,textX,lineY,detailFont,times,textWidth,cGray);
-            lineY+=dc.getFontHeight(detailFont);
-            leftText(dc,textX,lineY,detailFont,shortPlace(leg["from"]),textWidth,Graphics.COLOR_WHITE);
-            if(!kind.equals("wait")){leftText(dc,textX,lineY+dc.getFontHeight(detailFont),detailFont,"Till "+shortPlace(leg["to"]),textWidth,Graphics.COLOR_WHITE);}
+            if(kind.equals("wait")){continue;}
+            if(transfer){
+                leftText(dc,textX,lineY,detailFont,"Samma hållplats",textWidth,cGray);
+            }else if(kind.equals("walk")){
+                leftText(dc,textX,lineY,detailFont,"Till "+shortPlace(leg["to"]),textWidth,Graphics.COLOR_WHITE);
+            }else{
+                leftText(dc,textX,lineY,detailFont,"Avg "+clockText(leg["departureEpoch"]),textWidth,cGray);
+                lineY+=dc.getFontHeight(detailFont);
+                leftText(dc,textX,lineY,detailFont,shortPlace(leg["from"]),textWidth,Graphics.COLOR_WHITE);
+                leftText(dc,textX,lineY+dc.getFontHeight(detailFont),detailFont,"Till "+shortPlace(leg["to"]),textWidth,Graphics.COLOR_WHITE);
+            }
         }
         var total=n.steps.size();
         var last=n.offset+n.visible;if(last>total){last=total;}
