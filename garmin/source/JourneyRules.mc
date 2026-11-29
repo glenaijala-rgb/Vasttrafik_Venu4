@@ -17,7 +17,9 @@ module JourneyRules {
         var v=text.toFloat(); if(v==null || v < -limit || v > limit){return null;} return v;
     }
     function home() { return [coordinate(Application.Properties.getValue("HomeLatitude"),90),coordinate(Application.Properties.getValue("HomeLongitude"),180)]; }
-    function homeValid() {var h=home(); return h[0]!=null && h[1]!=null;}
+    function homeGid(){var g=Application.Properties.getValue("HomeGid");return g instanceof Lang.String && g.length()==16 && g.substring(0,4).equals("9021")?g:null;}
+    function homeLabel(){var label=Application.Properties.getValue("HomeLabel");return label instanceof Lang.String && label.length()>0?label:homeValid()?"Sparad hemadress":"Välj hemadress";}
+    function homeValid() {var h=home(); return homeGid()!=null || (h[0]!=null && h[1]!=null);}
     function dict(x) {return x instanceof Lang.Dictionary ? x : {};}
     function list(x) {return x instanceof Lang.Array ? x : [];}
     function cancelled(x) {return x["isCancelled"]==true || x["isPartCancelled"]==true || x["isDepartureCancelled"]==true || x["isArrivalCancelled"]==true;}

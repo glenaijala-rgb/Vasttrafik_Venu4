@@ -1,5 +1,12 @@
 # Ändringslogg
 
+## 2.2.2 – tydlig destination och automatisk start – 2026-11-29
+
+- Sparad hemdestination visas under Åk hem och över reseförslagen.
+- Automatisk position med synlig GPS-sökning, tidräknare och aktivitet. Närmaste hållplats ger ett begripligt namn åt startplatsen.
+- Hemadress väljs genom adressökning; manuell koordinatinmatning är borttagen. Privata inställningar behåller destinationen utanför Git och appfilen.
+- Alternativa starthållplatser finns under Ändra. Direktanslutningen utan egen server behålls.
+
 ## 2.2.1 – rättad touchhantering – 2026-11-29
 
 - Åk hem och resevyn tar nu emot tryckets koordinater. BehaviorDelegate.onSelect returnerar false så att Garmin anropar onTap; fysisk Enter hanteras separat i onKey. Tidigare tog profilbyte respektive uppdatering hand om alla tryck.

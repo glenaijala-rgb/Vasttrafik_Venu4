@@ -48,7 +48,7 @@ function journeyRequestIsolationAndPaging(logger){
 (:test)
 function journeyUiNavigationAndLateResponse(logger){
     var v=new TransitView();v.rows=[JourneyRules.normalize(JourneyFixtures.rows()[0])];v.response={"generatedEpoch"=>1};
-    v.tap(227,150,454,454);Test.assert(v.routeNav!=null);v.scroll(1);Test.assert(!v.routeNav.follow);
+    v.tap(227,180,454,454);Test.assert(v.routeNav!=null);v.scroll(1);Test.assert(!v.routeNav.follow);
     v.forceRefresh();Test.assert(v.routeNav.follow);v.closeRoute();Test.assert(v.routeNav==null);Test.assert(v.offset==0);
     v.active=true;v.requestGeneration=0;v.generation=1;v.requestPage=2;v.requestKind="journeys";
     v.onResponse(200,{"generatedEpoch"=>2,"journeys"=>[]});Test.assert(v.rows.size()==1);
@@ -59,4 +59,33 @@ function journeyOversizeRetainsOnlyCompletedPages(logger){
     var o=new JourneyTestOwner();var r=new JourneyTestRequest(o);r.rows=[JourneyRules.normalize(JourneyFixtures.rows()[0])];
     r.received(-402,null);Test.assert(o.code==200);Test.assert(o.data["isPartial"]==true);Test.assert(o.data["journeys"].size()==1);
     o=new JourneyTestOwner();r=new JourneyTestRequest(o);r.received(-402,null);Test.assert(o.code==413);return true;
+}
+
+(:test)
+function journeyLocationStatus(logger){
+    var v=new TransitView();Test.assert(v.fromText().equals("Från: automatisk position"));
+    v.gpsActive=true;v.gpsStarted=nowSeconds();Test.assert(v.fromText().equals("Från: söker position"));
+    Test.assert(v.activityText().find("Söker GPS")!=null);
+    v.gpsActive=false;v.fix=[57.0,12.0];v.originLabel="Nära Testhållplats, Teststad";
+    Test.assert(v.fromText().equals("Från: Nära Testhållplats"));
+    v.setOrigin("9021000000000001","Annan hållplats");Test.assert(v.fromText().equals("Från: Annan hållplats"));
+    v.busy=true;v.requestStarted=nowSeconds();v.setProgress("Hämtar resor");Test.assert(v.activityText().find("Hämtar resor")!=null);
+    return true;
+}
+(:test)
+function journeyDestinationSearchAndOriginFallback(logger){
+    var o=new JourneyTestOwner();var r=new JourneyTestRequest(o);r.kind="destinations";
+    r.handleData({"results"=>[
+        {"name"=>"Testadress 1","locationType"=>"address","latitude"=>57.0,"longitude"=>12.0},
+        {"name"=>"Ogiltig adress","locationType"=>"address","latitude"=>95.0,"longitude"=>12.0},
+        {"name"=>"Testhållplats","gid"=>"9021000000000001"}
+    ]});
+    Test.assert(o.code==200);Test.assert(o.data["destinations"].size()==2);
+    Test.assert(o.data["destinations"][0]["gid"]==null);
+    o=new JourneyTestOwner();r=new JourneyTestRequest(o);r.stage="originName";
+    r.received(500,null);Test.assert(r.originNamed);Test.assert(r.sends==1);Test.assert(o.code==null);
+    o=new JourneyTestOwner();r=new JourneyTestRequest(o);r.stage="originName";
+    r.handleData({"results"=>[{"name"=>"Testhållplats"}]});
+    Test.assert(r.originLabel.equals("Nära Testhållplats"));Test.assert(r.sends==1);
+    return true;
 }

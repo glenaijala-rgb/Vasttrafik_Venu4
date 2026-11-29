@@ -1,7 +1,7 @@
 {
   "name": "vasttrafik-venu4",
   "private": true,
-  "version": "2.2.1",
+  "version": "2.2.2",
   "type": "module",
   "scripts": {
     "validate:config": "node scripts/validate-config.mjs",

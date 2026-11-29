@@ -33,7 +33,7 @@ function clipText(dc,s,font,maxW) {
     return a+"…";
 }
 class TransitView extends WatchUi.View {
-    var detailFont;var routeFont;
+    var detailFont;var routeFont;var originLabel="Din position";var gpsStarted=0;var pendingHomeSearch=null;var destinationChoices=[];
     var page=2; // 0 Hem, 1 Jobb, 2 Åk hem
     var active=false;
     var timer;
@@ -77,6 +77,7 @@ class TransitView extends WatchUi.View {
         tick();
     }
     function onHide(){
+        if(gpsActive || busy){nextRefresh=0;}
         active=false;timer.stop();stopGps();generation++;busy=false;request=null;
     }
     function stopGps(){
@@ -90,6 +91,7 @@ class TransitView extends WatchUi.View {
         if(!active){return;}
         if(busy && nowSeconds()-requestStarted>45){generation++;busy=false;request=null;status="Ingen anslutning";}
         if(routeNav!=null){routeNav.tick(nowSeconds());WatchUi.requestUpdate();return;}
+        if(pendingHomeSearch!=null && !busy){var q=pendingHomeSearch;pendingHomeSearch=null;send({"q"=>q},"destinations");return;}
         if(pendingSearch!=null && !busy){
             var q=pendingSearch;pendingSearch=null;
             send({"q"=>q},"origins");
@@ -111,19 +113,19 @@ class TransitView extends WatchUi.View {
         var age=nowSeconds()-info.when.value();
         if(age<0||age>maxAge){return false;}
         fix=info.position.toDegrees();fixTime=info.when.value();
-        source=(age<=60&&info.accuracy>=Position.QUALITY_USABLE)?"GPS":"Senast känd";
+        source=(age<=60&&info.accuracy>=Position.QUALITY_USABLE)?"Aktuell position":"Senast känd position";originLabel="Din position";
         return true;
     }
     function refresh(){
         if(manualKey!=null){
-            source=manualLabel;send({"originKey"=>manualKey},"journeys");return;
+            source="Vald hållplats";originLabel=manualLabel;send({"originKey"=>manualKey,"originLabel"=>manualLabel},"journeys");return;
         }
         // Fresh/cached position first; never use an undated fix.
-        if(!JourneyRules.homeValid()){status="Ange hemkoordinater";return;}
+        if(!JourneyRules.homeValid()){status="Välj hemadress via Ändra";WatchUi.requestUpdate();return;}
         var info=Position.getInfo();
         if(acceptFix(info,120)){requestJourney();return;}
-        if(fix!=null && nowSeconds()-fixTime<=120){source="Senast känd";requestJourney();return;}
-        status="Söker position…";gpsActive=true;
+        if(fix!=null && nowSeconds()-fixTime<=120){source="Senast känd position";requestJourney();return;}
+        status="Söker GPS";source="Automatisk position";gpsActive=true;gpsStarted=nowSeconds();rows=[];response=null;WatchUi.requestUpdate();
         try {
             Position.enableLocationEvents(Position.LOCATION_ONE_SHOT,method(:onPosition));
             gpsTimer.start(method(:gpsTimeout),20000,false);
@@ -132,30 +134,49 @@ class TransitView extends WatchUi.View {
     function onPosition(info as Position.Info) as Void {
         if(!active||page!=2||!gpsActive){return;}
         if(info!=null && info.accuracy>=Position.QUALITY_USABLE && acceptFix(info,60)){
-            stopGps();requestJourney();
+            stopGps();source="GPS";requestJourney();
         }
     }
     function gpsTimeout() as Void {
         stopGps();
         if(!active||page!=2){return;}
         if(acceptFix(Position.getInfo(),300) || (fix!=null && nowSeconds()-fixTime<=300)){
-            source="Senast känd";requestJourney();
-        }else{status="Ingen position. Välj start.";rows=[];response=null;WatchUi.requestUpdate();}
+            source="Senast känd position";requestJourney();
+        }else{status="Ingen GPS. Gå ut eller välj start.";rows=[];response=null;WatchUi.requestUpdate();}
     }
     function requestJourney(){
         send({"lat"=>fix[0],"lon"=>fix[1]},"journeys");
     }
     function chooseOrigin(){
-        if(busy){status="Hämtar… försök igen";return;}
-        stopGps();send({},"origins");
+        generation++;busy=false;request=null;nextRefresh=0;stopGps();send({},"origins");
     }
     function setOrigin(key,label){
-        generation++;manualKey=key;manualLabel=label;details=null;routeNav=null;rows=[];response=null;offset=0;
+        generation++;manualKey=key;manualLabel=label;originLabel=key==null?"Din position":label;source=key==null?"Automatisk position":"Vald hållplats";details=null;routeNav=null;rows=[];response=null;offset=0;
         nextRefresh=0;
+    }
+    function setProgress(label){status=label;WatchUi.requestUpdate();}
+    function fromText(){
+        if(gpsActive){return "Från: söker position";}
+        if(manualKey!=null){return "Från: "+shortPlace(manualLabel);}
+        if(fix==null){return "Från: automatisk position";}
+        return "Från: "+shortPlace(originLabel);
+    }
+    function activityText(){
+        if(gpsActive){return "Söker GPS · "+(nowSeconds()-gpsStarted).toString()+" s";}
+        if(busy){return status+" · "+(nowSeconds()-requestStarted).toString()+" s";}
+        if(!status.equals("")){return status;}
+        return source+(response==null?"":" · "+clockText(response["generatedEpoch"]));
+    }
+    function setHome(place){
+        Application.Properties.setValue("HomeLabel",place["label"]);
+        Application.Properties.setValue("HomeGid",place["gid"]==null?"":place["gid"]);
+        Application.Properties.setValue("HomeLatitude",place["latitude"]==null?"":place["latitude"].toString());
+        Application.Properties.setValue("HomeLongitude",place["longitude"]==null?"":place["longitude"].toString());
+        generation++;busy=false;response=null;rows=[];details=null;routeNav=null;offset=0;nextRefresh=0;status="Resmål sparat";
     }
     function send(params,kind){
         if(busy){nextRefresh=0;return;}
-        busy=true;requestPage=page;requestKind=kind;requestGeneration=generation;requestStarted=nowSeconds();status="Hämtar…";
+        busy=true;requestPage=page;requestKind=kind;requestGeneration=generation;requestStarted=nowSeconds();status=kind.equals("journeys")?"Hämtar resor":"Söker platser";
         request=new JourneyRequest(self,kind,params,generation);request.start();
     }
     function onResponse(code,data){
@@ -163,15 +184,22 @@ class TransitView extends WatchUi.View {
         if(requestGeneration!=generation||requestPage!=page){return;}
         if(!active||routeNav!=null){return;}
         if(code!=200||!(data instanceof Lang.Dictionary)){
-            status=code==413?"För stort resesvar":code==412?"Ange hemkoordinater":code==429?"Vänta, trafikgräns":code==503?"Konfiguration saknas":code==401?"Fel åtkomstnyckel":"Ingen anslutning";
+            status=code==413?"För stort resesvar":code==412?"Välj hemadress via Ändra":code==429?"Vänta, trafikgräns":code==503?"Konfiguration saknas":code==401?"Fel åtkomstnyckel":"Ingen anslutning";
             if(code==429){retryAfter=nowSeconds()+120;}
             WatchUi.requestUpdate();return;
         }
+        if(requestKind.equals("destinations")){
+            destinationChoices=data["destinations"];
+            if(destinationChoices.size()==0){status="Ingen adress hittad";WatchUi.requestUpdate();return;}
+            var menu=new WatchUi.Menu2({:title=>"Välj resmål"});
+            for(var n=0;n<destinationChoices.size();n++){menu.addItem(new WatchUi.MenuItem(destinationChoices[n]["label"],null,n,{}));}
+            status="";WatchUi.pushView(menu,new HomeChoiceDelegate(self),WatchUi.SLIDE_UP);return;
+        }
         if(requestKind.equals("origins")){
             originChoices=data["origins"];
-            var menu=new WatchUi.Menu2({:title=>"Startplats"});
-            menu.addItem(new WatchUi.MenuItem("Automatisk GPS",null,"gps",{}));
-            if(WatchUi has :TextPicker){menu.addItem(new WatchUi.MenuItem("Sök hållplats",null,"search",{}));menu.addItem(new WatchUi.MenuItem("Ange hemkoordinater","latitud;longitud","home",{}));}
+            var menu=new WatchUi.Menu2({:title=>"Ändra resa"});
+            menu.addItem(new WatchUi.MenuItem("Automatisk start (GPS)","Hämta var jag är","gps",{}));
+            if(WatchUi has :TextPicker){menu.addItem(new WatchUi.MenuItem("Sök starthållplats",null,"search",{}));menu.addItem(new WatchUi.MenuItem("Byt hemadress",JourneyRules.homeLabel(),"home",{}));}
             for(var i=0;i<originChoices.size();i++){
                 menu.addItem(new WatchUi.MenuItem(originChoices[i]["label"],null,originChoices[i]["key"],{}));
             }
@@ -179,7 +207,7 @@ class TransitView extends WatchUi.View {
         }
         var list=requestKind.equals("journeys")?data["journeys"]:data["departures"];
         if(!(list instanceof Lang.Array)||data["generatedEpoch"]==null){status="Ogiltigt svar";return;}
-        response=data;rows=list;status=data["isPartial"]==true?"Begränsad lista":"";
+        response=data;rows=list;if(data["originLabel"] instanceof Lang.String){originLabel=data["originLabel"];}status=data["isPartial"]==true?"Begränsad lista":"";
         if(offset>=rows.size()){offset=0;}
         WatchUi.requestUpdate();
     }
@@ -191,35 +219,32 @@ class TransitView extends WatchUi.View {
         var w=dc.getWidth();var h=dc.getHeight();
         dc.setColor(Graphics.COLOR_WHITE,Graphics.COLOR_BLACK);dc.clear();
         if(routeNav!=null){drawDetails(dc,w,h);return;}
-        var title="Åk hem";
-        showText(dc,w/2,h*0.05,Graphics.FONT_SMALL,title,w*0.65,Graphics.COLOR_WHITE);
+        showText(dc,w/2,h*0.025,Graphics.FONT_SMALL,"Åk hem",w*0.65,Graphics.COLOR_WHITE);
+        showText(dc,w/2,h*0.15,detailFont,"Till: "+shortPlace(JourneyRules.homeLabel()),w*0.78,0x82e9aa);
+        showText(dc,w/2,h*0.21,detailFont,fromText(),w*0.82,Graphics.COLOR_WHITE);
         var stale=response!=null && nowSeconds()-response["generatedEpoch"]>180;
-        var note=status;
-        if(stale){note="Gamla data";}
-        else if(note.equals("")&&page==2){note=source;}
-        else if(note.equals("")&&response!=null){note="Uppd "+clockText(response["generatedEpoch"]);}
-        showText(dc,w/2,h*0.17,detailFont,note,w*0.78,Graphics.COLOR_LT_GRAY);
+        var note=activityText();if(stale && !busy && !gpsActive){note="Gammal resplan · "+note;}
+        showText(dc,w/2,h*0.27,detailFont,note,w*0.84,0x7dd3fc);
         if(rows.size()==0){
-            showText(dc,w/2,h*0.42,Graphics.FONT_SMALL,status.equals("")?"Inga förslag":"",w*0.8,Graphics.COLOR_WHITE);
+            if(gpsActive || busy){
+                var phase=nowSeconds()%3;
+                for(var dot=0;dot<3;dot++){dc.setColor(dot==phase?0x7dd3fc:0x334155,Graphics.COLOR_BLACK);dc.fillCircle((w/2+(dot-1)*24).toNumber(),(h*0.48).toNumber(),6);}
+                showText(dc,w/2,h*0.55,routeFont,gpsActive?"Hämtar din startplats":"Hämtar reseförslag",w*0.82,Graphics.COLOR_WHITE);
+                if(gpsActive){showText(dc,w/2,h*0.65,detailFont,"GPS fungerar bäst utomhus",w*0.8,Graphics.COLOR_LT_GRAY);}
+            }else{showText(dc,w/2,h*0.47,routeFont,status.equals("")?"Inga resor hittades":"Ändra för fler val",w*0.8,Graphics.COLOR_WHITE);}
         }else{
-            var count=page==2?2:3;
-            for(var i=0;i<count && offset+i<rows.size();i++){
-                var r=rows[offset+i];var y=h*(0.26+i*0.28);
-                var main=page==2?r["line"]+"  "+minutesUntil(r["departureEpoch"])+" min":r["line"]+"  "+(r["isCancelled"]?"Inställd":minutesUntil(r["departureEpoch"])+" min");
-                showText(dc,w/2,y,Graphics.FONT_SMALL,main,w*0.76,stale?Graphics.COLOR_LT_GRAY:Graphics.COLOR_WHITE);
-                var sub=page==2?"Från "+shortPlace(r["boardStop"]):r["stationLabel"]+" · "+r["destination"];
-                showText(dc,w/2,y+dc.getFontHeight(Graphics.FONT_SMALL),detailFont,sub,w*0.78,Graphics.COLOR_LT_GRAY);
-                if(page==2){
-                    var walk=r["walkMeters"]==null?"":r["walkMeters"].toString()+" m · ";
-                    showText(dc,w/2,y+dc.getFontHeight(Graphics.FONT_SMALL)+dc.getFontHeight(detailFont),detailFont,clockText(r["arrivalEpoch"])+" · "+r["changes"].toString()+" byte · "+(r["walkMeters"]==null?"? m":r["walkMeters"].toString()+" m"),w*0.84,Graphics.COLOR_LT_GRAY);
-                }
+            for(var i=0;i<2 && offset+i<rows.size();i++){
+                var r=rows[offset+i];var y=h*(0.36+i*0.22);
+                var main=r["line"]+"  "+minutesUntil(r["departureEpoch"])+" min";
+                showText(dc,w/2,y,routeFont,main,w*0.76,stale?Graphics.COLOR_LT_GRAY:Graphics.COLOR_WHITE);
+                var sub="På: "+shortPlace(r["boardStop"]);
+                showText(dc,w/2,y+dc.getFontHeight(routeFont),detailFont,sub,w*0.80,Graphics.COLOR_LT_GRAY);
+                showText(dc,w/2,y+dc.getFontHeight(routeFont)+dc.getFontHeight(detailFont),detailFont,
+                    clockText(r["arrivalEpoch"])+" · "+r["changes"].toString()+" byte · "+(r["walkMeters"]==null?"? m":r["walkMeters"].toString()+" m"),w*0.80,Graphics.COLOR_LT_GRAY);
             }
         }
-        var left=page==2?"Start":"Hållplats";
-        var right=page==2?"Tillbaka":"Åk hem";
-        showText(dc,w*0.29,h*0.83,Graphics.FONT_TINY,left,w*0.44,Graphics.COLOR_WHITE);
-        showText(dc,w*0.72,h*0.83,Graphics.FONT_TINY,right,w*0.45,Graphics.COLOR_WHITE);
-
+        showText(dc,w*0.31,h*0.82,routeFont,"Ändra",w*0.38,Graphics.COLOR_WHITE);
+        showText(dc,w*0.68,h*0.82,routeFont,"Tillbaka",w*0.38,Graphics.COLOR_WHITE);
     }
     function leftText(dc,x,y,font,s,maxW,color){
         dc.setColor(color,Graphics.COLOR_TRANSPARENT);
@@ -332,13 +357,13 @@ class TransitView extends WatchUi.View {
             }else if(y<h*0.25){routeNav.jump(nowSeconds());WatchUi.requestUpdate();}
             return true;
         }
-        if(y<h*0.25){forceRefresh();return true;}
+        if(y<h*0.32){forceRefresh();return true;}
         if(y>h*0.79){
             if(x<w/2){if(page==2){chooseOrigin();}else{switchPage(1-page);}}
             else{switchPage(page==2?0:2);}
             WatchUi.requestUpdate();return true;
         }
-        if(page==2 && y>=h*0.26 && y<h*0.80){var i=offset+(y>=h*0.54?1:0);openRoute(i);}
+        if(page==2 && y>=h*0.35 && y<h*0.80){var i=offset+(y>=h*0.57?1:0);openRoute(i);}
         else if(page!=2){scroll(1);}
         return true;
     }
@@ -368,7 +393,7 @@ class OriginDelegate extends WatchUi.Menu2InputDelegate {
         var id=item.getId();
         if(id.equals("home")){
             WatchUi.popView(WatchUi.SLIDE_DOWN);
-            WatchUi.pushView(new WatchUi.TextPicker(""),new HomePositionDelegate(view),WatchUi.SLIDE_UP);return;
+            WatchUi.pushView(new WatchUi.TextPicker(""),new HomeSearchDelegate(view),WatchUi.SLIDE_UP);return;
         }
         if(id.equals("search")){
             WatchUi.popView(WatchUi.SLIDE_DOWN);
@@ -391,17 +416,17 @@ class StopSearchDelegate extends WatchUi.TextPickerDelegate {
     function onCancel() as Lang.Boolean {return true;}
 }
 
-class HomePositionDelegate extends WatchUi.TextPickerDelegate {
+class HomeSearchDelegate extends WatchUi.TextPickerDelegate {
     var view;
     function initialize(v){TextPickerDelegate.initialize();view=v;}
     function onTextEntered(text as Lang.String,changed as Lang.Boolean) as Lang.Boolean {
-        var split=text.find(";");
-        if(split==null){view.status="Skriv latitud;longitud";return true;}
-        var lat=text.substring(0,split);var lon=text.substring(split+1,text.length());
-        if(JourneyRules.coordinate(lat,90)==null || JourneyRules.coordinate(lon,180)==null){view.status="Ogiltiga koordinater";return true;}
-        Application.Properties.setValue("HomeLatitude",lat);Application.Properties.setValue("HomeLongitude",lon);
-        view.generation++;view.response=null;view.rows=[];view.details=null;view.routeNav=null;view.nextRefresh=0;view.status="Hem sparat";
+        if(text.length()>=2 && text.length()<=80){view.pendingHomeSearch=text;}else{view.status="Skriv en adress eller hållplats";}
         return true;
     }
     function onCancel() as Lang.Boolean {return true;}
+}
+class HomeChoiceDelegate extends WatchUi.Menu2InputDelegate {
+    var view;
+    function initialize(v){Menu2InputDelegate.initialize();view=v;}
+    function onSelect(item){view.setHome(view.destinationChoices[item.getId()]);WatchUi.popView(WatchUi.SLIDE_DOWN);}
 }

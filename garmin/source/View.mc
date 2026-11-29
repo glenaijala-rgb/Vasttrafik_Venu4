@@ -5,8 +5,8 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 
 class DeparturesView extends WatchUi.View {
-    var buttonFont; var model; var offset = 0; var visible = 2; var width = 0; var height = 0; var ticker;
-    function initialize(m) { View.initialize(); buttonFont=Graphics.getVectorFont({:font=>Graphics.FONT_TINY,:scale=>0.72}); if(buttonFont==null){buttonFont=Graphics.FONT_XTINY;} model = m; ticker = new Timer.Timer(); }
+    var destinationFont;var buttonFont; var model; var offset = 0; var visible = 2; var width = 0; var height = 0; var ticker;
+    function initialize(m) { View.initialize(); destinationFont=Graphics.getVectorFont({:font=>Graphics.FONT_XTINY,:scale=>0.36});if(destinationFont==null){destinationFont=Graphics.FONT_XTINY;} buttonFont=Graphics.getVectorFont({:font=>Graphics.FONT_TINY,:scale=>0.72}); if(buttonFont==null){buttonFont=Graphics.FONT_XTINY;} model = m; ticker = new Timer.Timer(); }
     function onShow() { model.refresh(); ticker.start(method(:tick), 15000, true); }
     function onHide() { ticker.stop(); }
     function tick() as Void { model.checkTimeout(); WatchUi.requestUpdate(); }
@@ -66,7 +66,8 @@ class DeparturesView extends WatchUi.View {
         dc.fillRoundedRectangle(width/2-145, height-75, 290, 46, 14);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(width*0.34, height-69, buttonFont, "Hållplats", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(width*0.69, height-69, buttonFont, "Åk hem", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.69, height-77, buttonFont, "Åk hem", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.65, height-48, destinationFont,fit(dc,shortPlace(JourneyRules.homeLabel()),destinationFont,width*0.36),Graphics.TEXT_JUSTIFY_CENTER);
     }
 }
 
