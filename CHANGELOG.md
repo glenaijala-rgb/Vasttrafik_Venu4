@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## 2.2.3 – reseplanerare och tydligare avgångstider – 2026-11-29
+
+- Åk hem heter nu Reseplanerare. Ändra har separata Till/Från-val med tre verifierade destinationshållplatser. Privat hemadress är standard vid varje öppning; andra val skriver inte över den.
+- Toltorpsskolan är borttagen från förvalda startplatser i reseplaneraren. Hem-profilens avgångar behålls.
+- Hem och Jobb visar avgångsklockslag på en egen diskret rad: Ber. HH:mm eller Tidtabell HH:mm.
+- Försening visas som N min sen på samma rad och försvinner inte vid ändrat hållplatsläge. Blå minuter inkluderar redan förseningen.
+- Gammal data och inställda avgångar får ingen missvisande beräknad tid.
+
 ## 2.2.2 – tydlig destination och automatisk start – 2026-11-29
 
 - Sparad hemdestination visas under Åk hem och över reseförslagen.

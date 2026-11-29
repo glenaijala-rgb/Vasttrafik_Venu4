@@ -33,7 +33,7 @@ function clipText(dc,s,font,maxW) {
     return a+"…";
 }
 class TransitView extends WatchUi.View {
-    var detailFont;var routeFont;var originLabel="Din position";var gpsStarted=0;var pendingHomeSearch=null;var destinationChoices=[];
+    var selectedDestination=null;var detailFont;var routeFont;var originLabel="Din position";var gpsStarted=0;var pendingHomeSearch=null;var destinationChoices=[];
     var page=2; // 0 Hem, 1 Jobb, 2 Åk hem
     var active=false;
     var timer;
@@ -121,7 +121,7 @@ class TransitView extends WatchUi.View {
             source="Vald hållplats";originLabel=manualLabel;send({"originKey"=>manualKey,"originLabel"=>manualLabel},"journeys");return;
         }
         // Fresh/cached position first; never use an undated fix.
-        if(!JourneyRules.homeValid()){status="Välj hemadress via Ändra";WatchUi.requestUpdate();return;}
+        if(selectedDestination==null && !JourneyRules.homeValid()){status="Välj destination via Ändra";WatchUi.requestUpdate();return;}
         var info=Position.getInfo();
         if(acceptFix(info,120)){requestJourney();return;}
         if(fix!=null && nowSeconds()-fixTime<=120){source="Senast känd position";requestJourney();return;}
@@ -167,16 +167,14 @@ class TransitView extends WatchUi.View {
         if(!status.equals("")){return status;}
         return source+(response==null?"":" · "+clockText(response["generatedEpoch"]));
     }
+    function destinationLabel(){return selectedDestination==null?JourneyRules.homeLabel():selectedDestination["label"];}
     function setHome(place){
-        Application.Properties.setValue("HomeLabel",place["label"]);
-        Application.Properties.setValue("HomeGid",place["gid"]==null?"":place["gid"]);
-        Application.Properties.setValue("HomeLatitude",place["latitude"]==null?"":place["latitude"].toString());
-        Application.Properties.setValue("HomeLongitude",place["longitude"]==null?"":place["longitude"].toString());
-        generation++;busy=false;response=null;rows=[];details=null;routeNav=null;offset=0;nextRefresh=0;status="Resmål sparat";
+        selectedDestination=place;stopGps();generation++;busy=false;request=null;response=null;rows=[];details=null;routeNav=null;offset=0;nextRefresh=0;status="Resmål valt";
     }
     function send(params,kind){
         if(busy){nextRefresh=0;return;}
         busy=true;requestPage=page;requestKind=kind;requestGeneration=generation;requestStarted=nowSeconds();status=kind.equals("journeys")?"Hämtar resor":"Söker platser";
+        if(kind.equals("journeys") && selectedDestination!=null){params["destination"]=selectedDestination;}
         request=new JourneyRequest(self,kind,params,generation);request.start();
     }
     function onResponse(code,data){
@@ -198,10 +196,12 @@ class TransitView extends WatchUi.View {
         if(requestKind.equals("origins")){
             originChoices=data["origins"];
             var menu=new WatchUi.Menu2({:title=>"Ändra resa"});
-            menu.addItem(new WatchUi.MenuItem("Automatisk start (GPS)","Hämta var jag är","gps",{}));
-            if(WatchUi has :TextPicker){menu.addItem(new WatchUi.MenuItem("Sök starthållplats",null,"search",{}));menu.addItem(new WatchUi.MenuItem("Byt hemadress",JourneyRules.homeLabel(),"home",{}));}
+            menu.addItem(new WatchUi.MenuItem("Till: "+shortPlace(JourneyRules.homeLabel()),"Standarddestination","destination-default",{}));
+            for(var n=0;n<PlannerConfig.DESTINATIONS.size();n++){menu.addItem(new WatchUi.MenuItem("Till: "+PlannerConfig.DESTINATIONS[n]["label"],null,"destination-"+n.toString(),{}));}
+            menu.addItem(new WatchUi.MenuItem("Från: automatisk GPS","Hämta var jag är","gps",{}));
+            if(WatchUi has :TextPicker){menu.addItem(new WatchUi.MenuItem("Sök starthållplats",null,"search",{}));menu.addItem(new WatchUi.MenuItem("Sök annan destination",destinationLabel(),"home",{}));}
             for(var i=0;i<originChoices.size();i++){
-                menu.addItem(new WatchUi.MenuItem(originChoices[i]["label"],null,originChoices[i]["key"],{}));
+                menu.addItem(new WatchUi.MenuItem("Från: "+originChoices[i]["label"],null,originChoices[i]["key"],{}));
             }
             status="";WatchUi.pushView(menu,new OriginDelegate(self),WatchUi.SLIDE_UP);return;
         }
@@ -219,8 +219,8 @@ class TransitView extends WatchUi.View {
         var w=dc.getWidth();var h=dc.getHeight();
         dc.setColor(Graphics.COLOR_WHITE,Graphics.COLOR_BLACK);dc.clear();
         if(routeNav!=null){drawDetails(dc,w,h);return;}
-        showText(dc,w/2,h*0.025,Graphics.FONT_SMALL,"Åk hem",w*0.65,Graphics.COLOR_WHITE);
-        showText(dc,w/2,h*0.15,detailFont,"Till: "+shortPlace(JourneyRules.homeLabel()),w*0.78,0x82e9aa);
+        showText(dc,w/2,h*0.025,routeFont,"Reseplanerare",w*0.76,Graphics.COLOR_WHITE);
+        showText(dc,w/2,h*0.15,detailFont,"Till: "+shortPlace(destinationLabel()),w*0.78,0x82e9aa);
         showText(dc,w/2,h*0.21,detailFont,fromText(),w*0.82,Graphics.COLOR_WHITE);
         var stale=response!=null && nowSeconds()-response["generatedEpoch"]>180;
         var note=activityText();if(stale && !busy && !gpsActive){note="Gammal resplan · "+note;}
@@ -257,7 +257,7 @@ class TransitView extends WatchUi.View {
         var textX=(w*0.35).toNumber();var textWidth=(w*0.55).toNumber();
         var cBlue=0x60B6FF;var cGreen=0x82E9AA;var cYellow=0xFFD257;var cGray=0x9DA9B5;
         showText(dc,w/2,h*0.045,routeFont,"Din resa",w*0.64,Graphics.COLOR_WHITE);
-        showText(dc,w/2,h*0.13,routeFont,"Hem "+clockText(n.end),w*0.70,cGreen);
+        showText(dc,w/2,h*0.13,routeFont,"Framme "+clockText(n.end),w*0.70,cGreen);
         var f=n.fraction(t);
         var label=n.phase(t);
         if(t>=n.start && t<n.end && n.activeIndex(t)>=0){
@@ -391,6 +391,8 @@ class OriginDelegate extends WatchUi.Menu2InputDelegate {
     function initialize(v){Menu2InputDelegate.initialize();view=v;}
     function onSelect(item){
         var id=item.getId();
+        if(id.equals("destination-default")){view.setHome(null);WatchUi.popView(WatchUi.SLIDE_DOWN);return;}
+        for(var n=0;n<PlannerConfig.DESTINATIONS.size();n++){if(id.equals("destination-"+n.toString())){view.setHome(PlannerConfig.DESTINATIONS[n]);WatchUi.popView(WatchUi.SLIDE_DOWN);return;}}
         if(id.equals("home")){
             WatchUi.popView(WatchUi.SLIDE_DOWN);
             WatchUi.pushView(new WatchUi.TextPicker(""),new HomeSearchDelegate(view),WatchUi.SLIDE_UP);return;

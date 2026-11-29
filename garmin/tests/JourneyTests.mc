@@ -89,3 +89,22 @@ function journeyDestinationSearchAndOriginFallback(logger){
     Test.assert(r.originLabel.equals("Nära Testhållplats"));Test.assert(r.sends==1);
     return true;
 }
+
+class PlannerTestRequest extends JourneyRequest {
+    function initialize(o,args){JourneyRequest.initialize(o,"journeys",args,7);}
+    function authenticate(){}
+}
+(:test)
+function plannerPresetsKeepPrivateDefault(logger){
+    var v=new TransitView();var home=JourneyRules.homeLabel();
+    Test.assert(v.destinationLabel().equals(home));
+    v.setHome(PlannerConfig.DESTINATIONS[1]);Test.assert(v.destinationLabel().equals("Brunnsparken"));
+    Test.assert(JourneyRules.homeLabel().equals(home));
+    var fresh=new TransitView();Test.assert(fresh.destinationLabel().equals(home));
+    v.setHome(null);Test.assert(v.destinationLabel().equals(home));
+    var o=new JourneyTestOwner();var r=new PlannerTestRequest(o,{"originKey"=>"9021014012222000","destination"=>PlannerConfig.DESTINATIONS[2]});r.start();
+    Test.assert(r.params["destinationGid"].equals(PlannerConfig.DESTINATIONS[2]["gid"]));Test.assert(r.params["destinationName"].equals("Järntorget"));
+    var origins=new JourneyRequest(o,"origins",{},7);origins.start();Test.assert(o.code==200);Test.assert(o.data["origins"].size()==2);
+    for(var i=0;i<o.data["origins"].size();i++){Test.assert(!o.data["origins"][i]["key"].equals("9021014012221000"));}
+    return true;
+}

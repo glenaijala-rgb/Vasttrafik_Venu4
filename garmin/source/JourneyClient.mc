@@ -22,12 +22,12 @@ class JourneyRequest extends DirectRequest {
     function start(){
         if(kind.equals("origins") && params["q"]==null){
             var choices=[];
-            for(var p=0;p<DirectConfig.PROFILES.size();p++){var stations=DirectConfig.PROFILES[p]["stations"];for(var s=0;s<stations.size();s++){choices.add({"key"=>stations[s]["stopAreaGid"],"label"=>stations[s]["shortLabel"]});}}
+            for(var p=0;p<DirectConfig.PROFILES.size();p++){var stations=DirectConfig.PROFILES[p]["stations"];for(var s=0;s<stations.size();s++){if(DirectRules.contains(PlannerConfig.ORIGINS,stations[s]["key"])){choices.add({"key"=>stations[s]["stopAreaGid"],"label"=>stations[s]["shortLabel"]});}}}
             complete({"origins"=>choices});return;
         }
         if(kind.equals("journeys")){
-            var home=destination();var gid=JourneyRules.homeGid();if(gid==null && (home[0]==null||home[1]==null)){fail(412);return;}
-            var q={"destinationName"=>JourneyRules.homeLabel(),"limit"=>1,"useRealTimeMode"=>true,"dateTime"=>DirectRules.iso(started)};
+            var chosen=params["destination"];var home=chosen==null?destination():[chosen["latitude"],chosen["longitude"]];var gid=chosen==null?JourneyRules.homeGid():chosen["gid"];if(gid==null && (home[0]==null||home[1]==null)){fail(412);return;}
+            var q={"destinationName"=>chosen==null?JourneyRules.homeLabel():chosen["label"],"limit"=>1,"useRealTimeMode"=>true,"dateTime"=>DirectRules.iso(started)};
             if(gid!=null){q["destinationGid"]=gid;}else{q["destinationLatitude"]=home[0];q["destinationLongitude"]=home[1];}
             if(params["originKey"]!=null){q["originGid"]=params["originKey"];originNamed=true;originLabel=params["originLabel"]==null?"Vald hållplats":params["originLabel"];}
             else{q["originLatitude"]=params["lat"];q["originLongitude"]=params["lon"];}

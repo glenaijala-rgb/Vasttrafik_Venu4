@@ -81,3 +81,12 @@ function profileStringsAndStoredResponsesUseValueEquality(logger) as Boolean {
     Application.Storage.deleteValue("glance_home");
     return true;
 }
+
+(:test)
+function departureClockStatus(logger){
+    var v=new DeparturesView(null);var d={"departureEpoch"=>1795950000,"isRealtime"=>true,"isCancelled"=>false,"delayMinutes"=>4};
+    Test.assert(v.departureTimeText(d,true).find("Ber. ")==0);Test.assert(v.departureTimeText(d,true).find("4 min sen")!=null);
+    d["isRealtime"]=false;d["delayMinutes"]=0;Test.assert(v.departureTimeText(d,true).find("Tidtabell ")==0);
+    Test.assert(v.departureTimeText(d,false).equals("Gammal avgångstid"));
+    d["isCancelled"]=true;Test.assert(v.departureTimeText(d,true).equals("Avgången är inställd"));return true;
+}

@@ -1,3 +1,5 @@
+> **2.2.3:** Hem/Jobb har en tredje, diskret rad med beräknat avgångsklockslag (Ber. HH:mm), annars Tidtabell HH:mm. Försening skrivs N min sen. Blå minuter och klockslag använder samma avgångstidsstämpel; förseningen är redan inräknad. Detta ersätter två-radersbegränsningen nedan.
+
 > **V2.2, beslut 2026-11-28:** Åk hem integreras i den befintliga direktanslutningen, utan egen server. GPS används endast i Åk hem, med manuellt startval som alternativ. Hemdestinationen sparas privat i Application.Properties. Se [Åk hem](v2.2-ak-hem.md). Detta tillägg ersätter äldre förbud mot positionering för just Åk hem.
 
 # Bindande UI-spec v2.1 – Garmin Venu 4

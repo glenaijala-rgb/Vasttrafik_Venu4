@@ -5,8 +5,8 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 
 class DeparturesView extends WatchUi.View {
-    var destinationFont;var buttonFont; var model; var offset = 0; var visible = 2; var width = 0; var height = 0; var ticker;
-    function initialize(m) { View.initialize(); destinationFont=Graphics.getVectorFont({:font=>Graphics.FONT_XTINY,:scale=>0.36});if(destinationFont==null){destinationFont=Graphics.FONT_XTINY;} buttonFont=Graphics.getVectorFont({:font=>Graphics.FONT_TINY,:scale=>0.72}); if(buttonFont==null){buttonFont=Graphics.FONT_XTINY;} model = m; ticker = new Timer.Timer(); }
+    var plannerFont;var infoFont;var timeFont;var destinationFont;var buttonFont; var model; var offset = 0; var visible = 2; var width = 0; var height = 0; var ticker;
+    function initialize(m) { View.initialize(); plannerFont=Graphics.getVectorFont({:font=>Graphics.FONT_TINY,:scale=>0.46});if(plannerFont==null){plannerFont=Graphics.FONT_XTINY;} infoFont=Graphics.getVectorFont({:font=>Graphics.FONT_XTINY,:scale=>0.66});timeFont=Graphics.getVectorFont({:font=>Graphics.FONT_XTINY,:scale=>0.56});if(infoFont==null){infoFont=Graphics.FONT_XTINY;}if(timeFont==null){timeFont=Graphics.FONT_XTINY;} destinationFont=Graphics.getVectorFont({:font=>Graphics.FONT_XTINY,:scale=>0.36});if(destinationFont==null){destinationFont=Graphics.FONT_XTINY;} buttonFont=Graphics.getVectorFont({:font=>Graphics.FONT_TINY,:scale=>0.72}); if(buttonFont==null){buttonFont=Graphics.FONT_XTINY;} model = m; ticker = new Timer.Timer(); }
     function onShow() { model.refresh(); ticker.start(method(:tick), 15000, true); }
     function onHide() { ticker.stop(); }
     function tick() as Void { model.checkTimeout(); WatchUi.requestUpdate(); }
@@ -23,13 +23,22 @@ class DeparturesView extends WatchUi.View {
         while (text.length() > 0 && dc.getTextWidthInPixels(text + "…", font) > maxWidth) { text = text.substring(0, text.length()-1); }
         return text + "…";
     }
+    function departureTimeText(d,fresh) {
+        if(!fresh){return "Gammal avgångstid";}
+        if(d["isCancelled"]==true){return "Avgången är inställd";}
+        var time=Gregorian.info(new Time.Moment(d["departureEpoch"]),Time.FORMAT_SHORT);
+        var text=(d["isRealtime"]==true?"Ber. ":"Tidtabell ")+time.hour.format("%02d")+":"+time.min.format("%02d");
+        if(d["delayMinutes"]>0){text+=" · "+d["delayMinutes"].toString()+" min sen";}
+        else if(d["delayMinutes"]<0){text+=" · "+(-d["delayMinutes"]).toString()+" min tidig";}
+        return text;
+    }
     function onUpdate(dc) {
         width = dc.getWidth(); height = dc.getHeight();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK); dc.clear();
         dc.drawText(width/2, 24, Graphics.FONT_SMALL, model.label().toUpper(), Graphics.TEXT_JUSTIFY_CENTER);
         var rows = DepartureCache.upcoming(model.data, false);
         var top = 72; var bottom = height-112;
-        var rowHeight = dc.getFontHeight(Graphics.FONT_MEDIUM) + dc.getFontHeight(Graphics.FONT_XTINY) + 10;
+        var rowHeight = dc.getFontHeight(Graphics.FONT_MEDIUM) + dc.getFontHeight(infoFont) + dc.getFontHeight(timeFont) + 8;
         visible = ((bottom-top)/rowHeight).toNumber();
         if (visible < 1) { visible = 1; }
         if (offset > rows.size()-visible) { offset = rows.size()-visible; }
@@ -47,12 +56,13 @@ class DeparturesView extends WatchUi.View {
             dc.setColor(d["isCancelled"] == true ? 0xffa15c : 0x7dd3fc, Graphics.COLOR_BLACK);
             dc.drawText(right, y, Graphics.FONT_MEDIUM, minutes, Graphics.TEXT_JUSTIFY_RIGHT);
             var detail = d["stationLabel"] + " · " + d["destination"];
-            if (d["delayMinutes"] > 0 && d["isCancelled"] != true) { detail = d["stationLabel"] + " · +" + d["delayMinutes"] + "m · " + d["destination"]; }
             if (d["platformChanged"] == true) { detail = d["stationLabel"] + " · Läge " + d["platform"] + " · " + d["destination"]; }
-            if (d["isRealtime"] != true) { detail = detail + " · tidtabell"; }
             dc.setColor(0xcbd5e1, Graphics.COLOR_BLACK);
-            dc.drawText(left, y+dc.getFontHeight(Graphics.FONT_MEDIUM), Graphics.FONT_XTINY,
-                fit(dc, detail, Graphics.FONT_XTINY, right-left), Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(left, y+dc.getFontHeight(Graphics.FONT_MEDIUM), infoFont,
+                fit(dc, detail, infoFont, right-left), Graphics.TEXT_JUSTIFY_LEFT);
+            dc.setColor(fresh && d["delayMinutes"]>0 && d["isCancelled"]!=true ? 0xffc078 : 0x9da9b5, Graphics.COLOR_BLACK);
+            dc.drawText(left,y+dc.getFontHeight(Graphics.FONT_MEDIUM)+dc.getFontHeight(infoFont),timeFont,
+                fit(dc,departureTimeText(d,fresh),timeFont,right-left),Graphics.TEXT_JUSTIFY_LEFT);
         }
         var status = model.status;
         if (model.data != null && !fresh) { status = "Gammal data · " + status; }
@@ -66,7 +76,7 @@ class DeparturesView extends WatchUi.View {
         dc.fillRoundedRectangle(width/2-145, height-75, 290, 46, 14);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(width*0.34, height-69, buttonFont, "Hållplats", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(width*0.69, height-77, buttonFont, "Åk hem", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width*0.67, height-72, plannerFont, "Reseplanerare", Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(width*0.65, height-48, destinationFont,fit(dc,shortPlace(JourneyRules.homeLabel()),destinationFont,width*0.36),Graphics.TEXT_JUSTIFY_CENTER);
     }
 }

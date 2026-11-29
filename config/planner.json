@@ -1,0 +1,22 @@
+{
+  "originStationKeys": [
+    "wennerbergsgatan",
+    "kretsloppsparken"
+  ],
+  "destinations": [
+    {
+      "label": "Kretsloppsparken",
+      "gid": "9021014005095000"
+    },
+    {
+      "label": "Brunnsparken",
+      "gid": "9021014001760000"
+    },
+    {
+      "label": "Järntorget",
+      "gid": "9021014003640000"
+    }
+  ],
+  "verifiedAt": "2026-11-29",
+  "verification": "APR v4 locations/by-text; exact stoparea names in Göteborg"
+}
